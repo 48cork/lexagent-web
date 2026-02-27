@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LexAgent — Assistente Jurídico Inteligente</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d1b2a; --navy-mid: #1b2d40; --navy-light: #2a4158;
+    --gold: #b8860b; --gold-light: #d4a017; --gold-bright: #f0c040;
+    --cream: #f8f5f0; --cream-dark: #ede8e0; --text: #0d1b2a;
+    --text-mid: #2a3d4f; --text-light: #7a8a99; --border: #c8bfb0; --white: #ffffff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Crimson Pro', Georgia, serif; background: var(--cream); color: var(--text); min-height: 100vh; }
+
+  .header { background: var(--navy); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 24px rgba(0,0,0,0.4); }
+  .header-inner { max-width: 1200px; margin: 0 auto; padding: 16px 40px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 16px; }
+  .logo-mark { width: 48px; height: 48px; border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--gold); font-weight: 700; }
+  .logo-text h1 { font-family: 'Cormorant Garamond', serif; font-size: 24px; color: var(--white); font-weight: 600; letter-spacing: 1px; }
+  .logo-text span { font-size: 11px; color: var(--gold-light); letter-spacing: 3px; text-transform: uppercase; font-weight: 300; }
+  .header-badge { font-size: 11px; color: #7ecfa0; letter-spacing: 1px; border: 1px solid #2d6a4f; padding: 4px 12px; }
+
+  .main { max-width: 1200px; margin: 0 auto; padding: 40px; }
+
+  .agents-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 36px; }
+  .agent-tab { background: var(--white); border: 1px solid var(--border); padding: 18px 12px; cursor: pointer; transition: all 0.2s; text-align: center; position: relative; overflow: hidden; }
+  .agent-tab::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--gold); transform: scaleX(0); transition: transform 0.2s; }
+  .agent-tab:hover::after, .agent-tab.active::after { transform: scaleX(1); }
+  .agent-tab.active { background: var(--navy); border-color: var(--navy); }
+  .agent-tab.active .agent-name, .agent-tab.active .agent-desc { color: var(--white); }
+  .agent-tab.active .agent-icon { color: var(--gold-light); }
+  .agent-icon { font-size: 22px; margin-bottom: 6px; display: block; }
+  .agent-name { font-family: 'Cormorant Garamond', serif; font-size: 14px; font-weight: 600; color: var(--navy); margin-bottom: 3px; }
+  .agent-desc { font-size: 10px; color: var(--text-light); line-height: 1.4; }
+
+  .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .form-card, .result-card { background: var(--white); border: 1px solid var(--border); padding: 32px; }
+  .form-card h2 { font-family: 'Cormorant Garamond', serif; font-size: 22px; color: var(--navy); margin-bottom: 4px; font-weight: 600; }
+  .form-card .subtitle { font-size: 13px; color: var(--text-light); margin-bottom: 24px; font-style: italic; }
+  .divider { height: 1px; background: linear-gradient(90deg, var(--gold) 0%, var(--border) 60%, transparent 100%); margin-bottom: 24px; }
+  .form-group { margin-bottom: 18px; }
+  label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-mid); margin-bottom: 6px; font-weight: 600; }
+  input[type="text"], select, textarea { width: 100%; padding: 11px 14px; border: 1px solid var(--border); background: var(--cream); font-family: 'Crimson Pro', serif; font-size: 14px; color: var(--text); outline: none; transition: border-color 0.2s; appearance: none; }
+  input[type="text"]:focus, select:focus, textarea:focus { border-color: var(--gold); background: var(--white); }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232a3d4f' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  .btn-generate { width: 100%; padding: 15px; background: var(--navy); color: var(--white); border: none; font-family: 'Cormorant Garamond', serif; font-size: 16px; font-weight: 600; cursor: pointer; letter-spacing: 1px; transition: all 0.2s; margin-top: 6px; position: relative; overflow: hidden; }
+  .btn-generate::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--gold); transform: scaleX(0); transition: transform 0.3s; }
+  .btn-generate:hover::after { transform: scaleX(1); }
+  .btn-generate:hover { background: var(--navy-mid); }
+  .btn-generate:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .result-card { min-height: 400px; display: flex; flex-direction: column; }
+  .result-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .result-header h3 { font-family: 'Cormorant Garamond', serif; font-size: 16px; color: var(--navy); font-weight: 600; }
+  .result-actions { display: flex; gap: 8px; }
+  .btn-action { padding: 6px 12px; border: 1px solid var(--border); background: transparent; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; color: var(--text-mid); font-family: 'Crimson Pro', serif; transition: all 0.15s; }
+  .btn-action:hover { border-color: var(--gold); color: var(--navy); }
+  .result-content { flex: 1; font-size: 13px; line-height: 1.8; color: var(--text); white-space: pre-wrap; font-family: 'Crimson Pro', serif; font-weight: 300; }
+  .result-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-light); text-align: center; gap: 14px; }
+  .result-placeholder .placeholder-icon { font-size: 44px; opacity: 0.25; }
+  .result-placeholder p { font-size: 14px; font-style: italic; }
+  .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; gap: 20px; }
+  .loading-bars { display: flex; gap: 5px; align-items: flex-end; }
+  .loading-bar { width: 4px; background: var(--gold); border-radius: 2px; animation: scale-bar 1.2s ease-in-out infinite; }
+  .loading-bar:nth-child(1) { height: 18px; animation-delay: 0s; }
+  .loading-bar:nth-child(2) { height: 28px; animation-delay: 0.15s; }
+  .loading-bar:nth-child(3) { height: 22px; animation-delay: 0.3s; }
+  .loading-bar:nth-child(4) { height: 32px; animation-delay: 0.45s; }
+  .loading-bar:nth-child(5) { height: 18px; animation-delay: 0.6s; }
+  @keyframes scale-bar { 0%, 100% { opacity: 0.3; transform: scaleY(0.6); } 50% { opacity: 1; transform: scaleY(1); } }
+  .loading p { font-size: 13px; color: var(--text-light); font-style: italic; }
+  .agent-panel { display: none; }
+  .agent-panel.active { display: contents; }
+  .footer { text-align: center; padding: 20px; font-size: 11px; color: var(--text-light); letter-spacing: 1px; border-top: 1px solid var(--border); margin-top: 36px; }
+  @media (max-width: 900px) { .panel { grid-template-columns: 1fr; } .agents-nav { grid-template-columns: repeat(3, 1fr); } .main { padding: 20px; } .header-inner { padding: 14px 20px; } }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-mark">Lex</div>
+      <div class="logo-text">
+        <h1>LexAgent</h1>
+        <span>Assistente Jurídico Inteligente</span>
+      </div>
+    </div>
+    <div class="header-badge">⚖️ Direito Brasileiro · CPC · CLT · Código Civil</div>
+  </div>
+</header>
+
+<main class="main">
+  <nav class="agents-nav">
+    <div class="agent-tab active" onclick="switchAgent('petition')">
+      <span class="agent-icon">📜</span>
+      <div class="agent-name">Petições</div>
+      <div class="agent-desc">Petições judiciais CPC/CLT</div>
+    </div>
+    <div class="agent-tab" onclick="switchAgent('contract')">
+      <span class="agent-icon">📋</span>
+      <div class="agent-name">Contratos</div>
+      <div class="agent-desc">Contratos Código Civil</div>
+    </div>
+    <div class="agent-tab" onclick="switchAgent('research')">
+      <span class="agent-icon">🔍</span>
+      <div class="agent-name">Pesquisa</div>
+      <div class="agent-desc">Jurisprudência STF/STJ/TST</div>
+    </div>
+    <div class="agent-tab" onclick="switchAgent('deadline')">
+      <span class="agent-icon">⏰</span>
+      <div class="agent-name">Prazos</div>
+      <div class="agent-desc">Prazos processuais</div>
+    </div>
+    <div class="agent-tab" onclick="switchAgent('inventory')">
+      <span class="agent-icon">🏛️</span>
+      <div class="agent-name">Inventário</div>
+      <div class="agent-desc">Inventário e partilha</div>
+    </div>
+  </nav>
+
+  <!-- PETIÇÕES -->
+  <div class="panel agent-panel active" id="panel-petition">
+    <div class="form-card">
+      <h2>Agente de Petições</h2>
+      <p class="subtitle">Petições judiciais conforme CPC/CLT e legislação brasileira</p>
+      <div class="divider"></div>
+      <div class="form-group"><label>Tipo de Petição</label>
+        <select id="pe-tipo">
+          <option value="">Selecione...</option>
+          <option>Petição Inicial Cível</option>
+          <option>Petição Inicial Trabalhista</option>
+          <option>Contestação</option>
+          <option>Recurso de Apelação</option>
+          <option>Agravo de Instrumento</option>
+          <option>Embargos de Declaração</option>
+          <option>Exceção de Pré-Executividade</option>
+          <option>Mandado de Segurança</option>
+          <option>Habeas Corpus</option>
+          <option>Ação de Alimentos</option>
+          <option>Ação de Divórcio</option>
+          <option>Ação de Indenização</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Vara / Juízo</label>
+        <input type="text" id="pe-vara" placeholder="Ex: 3ª Vara Cível de Campina Grande/PB" /></div>
+      <div class="form-group"><label>Partes</label>
+        <input type="text" id="pe-partes" placeholder="Ex: Autor: João Silva / Réu: Empresa XYZ" /></div>
+      <div class="form-group"><label>Fatos e Fundamentos</label>
+        <textarea id="pe-fatos" placeholder="Descreva os fatos relevantes e fundamentos jurídicos..."></textarea></div>
+      <div class="form-group"><label>Pedido Principal</label>
+        <textarea id="pe-pedido" placeholder="O que está sendo requerido ao juízo..." style="min-height:70px;"></textarea></div>
+      <div class="form-group"><label>Valor da Causa</label>
+        <input type="text" id="pe-valor" placeholder="Ex: R$ 50.000,00" /></div>
+      <button class="btn-generate" onclick="generate('petition')">📜 Gerar Petição</button>
+    </div>
+    <div class="result-card" id="result-petition">
+      <div class="result-placeholder"><div class="placeholder-icon">📜</div><p>A petição será<br>exibida aqui após a geração</p></div>
+    </div>
+  </div>
+
+  <!-- CONTRATOS -->
+  <div class="panel agent-panel" id="panel-contract">
+    <div class="form-card">
+      <h2>Agente de Contratos</h2>
+      <p class="subtitle">Contratos conforme o Código Civil Brasileiro</p>
+      <div class="divider"></div>
+      <div class="form-group"><label>Tipo de Contrato</label>
+        <select id="co-tipo">
+          <option value="">Selecione...</option>
+          <option>Contrato de Compra e Venda</option>
+          <option>Contrato de Prestação de Serviços</option>
+          <option>Contrato de Locação Residencial</option>
+          <option>Contrato de Locação Comercial</option>
+          <option>Contrato de Trabalho</option>
+          <option>Contrato de Empreitada</option>
+          <option>Contrato de Mútuo (Empréstimo)</option>
+          <option>Contrato de Comodato</option>
+          <option>Contrato de Doação</option>
+          <option>Contrato de Sociedade</option>
+          <option>Contrato de Franquia</option>
+          <option>Acordo de Confidencialidade (NDA)</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Partes Contratantes</label>
+        <textarea id="co-partes" placeholder="Ex: CONTRATANTE: João da Silva, CPF 000.000.000-00 / CONTRATADA: Empresa ABC Ltda, CNPJ 00.000.000/0001-00" style="min-height:70px;"></textarea></div>
+      <div class="form-group"><label>Objeto do Contrato</label>
+        <textarea id="co-objeto" placeholder="Descreva o objeto principal do contrato..."></textarea></div>
+      <div class="form-group"><label>Valor e Pagamento</label>
+        <input type="text" id="co-valor" placeholder="Ex: R$ 10.000,00 em 3 parcelas mensais" /></div>
+      <div class="form-group"><label>Prazo de Vigência</label>
+        <input type="text" id="co-prazo" placeholder="Ex: 12 meses a partir da assinatura" /></div>
+      <div class="form-group"><label>Cláusulas Especiais</label>
+        <textarea id="co-clausulas" placeholder="Cláusulas específicas, penalidades, rescisão..." style="min-height:70px;"></textarea></div>
+      <button class="btn-generate" onclick="generate('contract')">📋 Gerar Contrato</button>
+    </div>
+    <div class="result-card" id="result-contract">
+      <div class="result-placeholder"><div class="placeholder-icon">📋</div><p>O contrato será<br>exibido aqui após a geração</p></div>
+    </div>
+  </div>
+
+  <!-- PESQUISA -->
+  <div class="panel agent-panel" id="panel-research">
+    <div class="form-card">
+      <h2>Agente de Pesquisa</h2>
+      <p class="subtitle">Jurisprudência e doutrina — STF, STJ, TST e TJs</p>
+      <div class="divider"></div>
+      <div class="form-group"><label>Área do Direito</label>
+        <select id="re-area">
+          <option value="">Selecione...</option>
+          <option>Direito Civil</option>
+          <option>Direito do Trabalho</option>
+          <option>Direito Penal</option>
+          <option>Direito Administrativo</option>
+          <option>Direito Tributário</option>
+          <option>Direito do Consumidor</option>
+          <option>Direito Previdenciário</option>
+          <option>Direito de Família</option>
+          <option>Direito Empresarial</option>
+          <option>Direito Constitucional</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Tribunal de Referência</label>
+        <select id="re-tribunal">
+          <option value="">Selecione...</option>
+          <option>STF — Supremo Tribunal Federal</option>
+          <option>STJ — Superior Tribunal de Justiça</option>
+          <option>TST — Tribunal Superior do Trabalho</option>
+          <option>TRF — Tribunal Regional Federal</option>
+          <option>TRT — Tribunal Regional do Trabalho</option>
+          <option>TJPB — Tribunal de Justiça da Paraíba</option>
+          <option>Todos os tribunais superiores</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Tema / Questão Jurídica</label>
+        <textarea id="re-tema" placeholder="Ex: Responsabilidade civil por dano moral em relação de consumo. Quais os critérios para fixação do quantum indenizatório?"></textarea></div>
+      <div class="form-group"><label>Contexto do Caso</label>
+        <textarea id="re-contexto" placeholder="Descreva brevemente o caso concreto para pesquisa mais direcionada..." style="min-height:70px;"></textarea></div>
+      <button class="btn-generate" onclick="generate('research')">🔍 Pesquisar Jurisprudência</button>
+    </div>
+    <div class="result-card" id="result-research">
+      <div class="result-placeholder"><div class="placeholder-icon">🔍</div><p>A pesquisa jurisprudencial<br>será exibida aqui</p></div>
+    </div>
+  </div>
+
+  <!-- PRAZOS -->
+  <div class="panel agent-panel" id="panel-deadline">
+    <div class="form-card">
+      <h2>Agente de Prazos</h2>
+      <p class="subtitle">Cálculo de prazos processuais conforme CPC e CLT</p>
+      <div class="divider"></div>
+      <div class="form-group"><label>Tipo de Processo</label>
+        <select id="de-tipo">
+          <option value="">Selecione...</option>
+          <option>Processo Civil (CPC)</option>
+          <option>Processo Trabalhista (CLT)</option>
+          <option>Processo Penal (CPP)</option>
+          <option>Processo Administrativo</option>
+          <option>Juizado Especial Cível</option>
+          <option>Juizado Especial Federal</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Ato Processual</label>
+        <select id="de-ato">
+          <option value="">Selecione...</option>
+          <option>Contestação</option>
+          <option>Recurso de Apelação</option>
+          <option>Agravo de Instrumento</option>
+          <option>Embargos de Declaração</option>
+          <option>Recurso Ordinário Trabalhista</option>
+          <option>Recurso de Revista</option>
+          <option>Impugnação ao cumprimento de sentença</option>
+          <option>Embargos à execução</option>
+          <option>Resposta a intimação</option>
+          <option>Manifestação sobre laudo pericial</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Data da Intimação / Citação</label>
+        <input type="text" id="de-data" placeholder="Ex: 27/02/2026" /></div>
+      <div class="form-group"><label>Comarca / Tribunal</label>
+        <input type="text" id="de-comarca" placeholder="Ex: Campina Grande/PB — 2ª Vara Cível" /></div>
+      <div class="form-group"><label>Observações</label>
+        <textarea id="de-obs" placeholder="Ex: Réu em processo de recuperação judicial, feriados locais..." style="min-height:70px;"></textarea></div>
+      <button class="btn-generate" onclick="generate('deadline')">⏰ Calcular Prazos</button>
+    </div>
+    <div class="result-card" id="result-deadline">
+      <div class="result-placeholder"><div class="placeholder-icon">⏰</div><p>O cálculo de prazos<br>será exibido aqui</p></div>
+    </div>
+  </div>
+
+  <!-- INVENTÁRIO -->
+  <div class="panel agent-panel" id="panel-inventory">
+    <div class="form-card">
+      <h2>Agente de Inventário</h2>
+      <p class="subtitle">Inventário, partilha de bens e sucessões — Lei 10.406/2002</p>
+      <div class="divider"></div>
+      <div class="form-group"><label>Tipo de Inventário</label>
+        <select id="in-tipo">
+          <option value="">Selecione...</option>
+          <option>Inventário Judicial</option>
+          <option>Inventário Extrajudicial (Cartório)</option>
+          <option>Arrolamento Sumário</option>
+          <option>Arrolamento Comum</option>
+          <option>Sobrepartilha</option>
+          <option>Abertura de Inventário — Petição Inicial</option>
+          <option>Declaração de Herdeiros</option>
+          <option>Formal de Partilha</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Dados do Falecido (De Cujus)</label>
+        <textarea id="in-falecido" placeholder="Ex: Nome: José da Silva, falecido em 01/01/2026, natural de Campina Grande/PB, casado em regime de comunhão parcial de bens com Maria da Silva..." style="min-height:80px;"></textarea></div>
+      <div class="form-group"><label>Herdeiros</label>
+        <textarea id="in-herdeiros" placeholder="Ex: Cônjuge: Maria da Silva / Filhos: Pedro Silva (maior), Ana Silva (menor, 15 anos)..." style="min-height:70px;"></textarea></div>
+      <div class="form-group"><label>Bens a Inventariar</label>
+        <textarea id="in-bens" placeholder="Ex: Imóvel: Casa na Rua X, nº 10, mat. 1234, avaliado em R$ 300.000 / Veículo: Fiat Uno 2020, placa ABC-1234, R$ 40.000 / Conta bancária: Banco do Brasil R$ 15.000..." style="min-height:80px;"></textarea></div>
+      <div class="form-group"><label>Dívidas e Encargos</label>
+        <input type="text" id="in-dividas" placeholder="Ex: IPTU atrasado R$ 2.000, financiamento R$ 50.000" /></div>
+      <div class="form-group"><label>Comarca</label>
+        <input type="text" id="in-comarca" placeholder="Ex: Campina Grande/PB" /></div>
+      <button class="btn-generate" onclick="generate('inventory')">🏛️ Gerar Documento de Inventário</button>
+    </div>
+    <div class="result-card" id="result-inventory">
+      <div class="result-placeholder"><div class="placeholder-icon">🏛️</div><p>O documento de inventário<br>será exibido aqui após a geração</p></div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">LexAgent · Assistente Jurídico Inteligente · Desenvolvido para advogados brasileiros · Sempre consulte a legislação vigente</footer>
+
+<script>
+  const agents = ['petition', 'contract', 'research', 'deadline', 'inventory'];
+
+  function switchAgent(name) {
+    agents.forEach((a, i) => {
+      document.querySelectorAll('.agent-tab')[i].classList.remove('active');
+      document.getElementById('panel-' + a).classList.remove('active');
+    });
+    const idx = agents.indexOf(name);
+    document.querySelectorAll('.agent-tab')[idx].classList.add('active');
+    document.getElementById('panel-' + name).classList.add('active');
+  }
+
+  function buildPrompt(type) {
+    if (type === 'petition') return 'Você é um advogado experiente no Brasil. Elabore uma petição judicial completa e profissional em português conforme o CPC/CLT.\n\nTipo: ' + document.getElementById('pe-tipo').value + '\nVara/Juízo: ' + document.getElementById('pe-vara').value + '\nPartes: ' + document.getElementById('pe-partes').value + '\nFatos e Fundamentos: ' + document.getElementById('pe-fatos').value + '\nPedido: ' + document.getElementById('pe-pedido').value + '\nValor da Causa: ' + document.getElementById('pe-valor').value + '\n\nElabore petição completa com: qualificação das partes, dos fatos, fundamentos jurídicos com citação de artigos de lei, jurisprudência relevante, pedidos específicos, requerimento de provas e valor da causa. Use linguagem jurídica formal.';
+
+    if (type === 'contract') return 'Você é um advogado especialista em contratos no Brasil. Elabore um contrato completo conforme o Código Civil Brasileiro.\n\nTipo: ' + document.getElementById('co-tipo').value + '\nPartes: ' + document.getElementById('co-partes').value + '\nObjeto: ' + document.getElementById('co-objeto').value + '\nValor/Pagamento: ' + document.getElementById('co-valor').value + '\nPrazo: ' + document.getElementById('co-prazo').value + '\nCláusulas especiais: ' + document.getElementById('co-clausulas').value + '\n\nElabore contrato completo com: qualificação das partes, cláusulas de objeto, obrigações, valor, prazo, rescisão, penalidades, foro e assinaturas. Base legal no Código Civil (Lei 10.406/2002).';
+
+    if (type === 'research') return 'Você é um pesquisador jurídico especializado no direito brasileiro. Realize pesquisa de jurisprudência completa.\n\nÁrea: ' + document.getElementById('re-area').value + '\nTribunal: ' + document.getElementById('re-tribunal').value + '\nTema: ' + document.getElementById('re-tema').value + '\nContexto: ' + document.getElementById('re-contexto').value + '\n\nApresente: principais teses jurídicas, súmulas aplicáveis, entendimento consolidado dos tribunais, decisões paradigmáticas com ementa resumida, tendências recentes e aplicação prática ao caso. Indique número de súmulas e orientações relevantes.';
+
+    if (type === 'deadline') return 'Você é um advogado processualista brasileiro. Calcule os prazos processuais com precisão.\n\nTipo de Processo: ' + document.getElementById('de-tipo').value + '\nAto Processual: ' + document.getElementById('de-ato').value + '\nData da Intimação: ' + document.getElementById('de-data').value + '\nComarca: ' + document.getElementById('de-comarca').value + '\nObservações: ' + document.getElementById('de-obs').value + '\n\nApresente: prazo legal com base legal (artigo do CPC/CLT), forma de contagem (dias úteis ou corridos), data de vencimento calculada, alertas sobre suspensões legais (recesso forense, feriados nacionais), prazo em dobro se aplicável, e recomendações para não perder o prazo.';
+
+    if (type === 'inventory') return 'Você é um advogado especialista em direito das sucessões no Brasil. Elabore documento jurídico completo para inventário.\n\nTipo: ' + document.getElementById('in-tipo').value + '\nDe Cujus: ' + document.getElementById('in-falecido').value + '\nHerdeiros: ' + document.getElementById('in-herdeiros').value + '\nBens: ' + document.getElementById('in-bens').value + '\nDívidas: ' + document.getElementById('in-dividas').value + '\nComarca: ' + document.getElementById('in-comarca').value + '\n\nElabore documento completo incluindo: qualificação do falecido e herdeiros, descrição detalhada dos bens com avaliação, cálculo do monte-mor e monte partível, meação do cônjuge sobrevivente (se aplicável), quinhão de cada herdeiro com percentuais, ITCMD a recolher (base legal), documentação necessária, minuta da partilha e fundamentação no Código Civil (arts. 1.784 e seguintes) e CPC (arts. 610 e seguintes). Se inventário extrajudicial, indicar requisitos da Resolução CNJ 35/2007.';
+  }
+
+  async function generate(type) {
+    const resultCard = document.getElementById('result-' + type);
+    const btn = document.querySelector('#panel-' + type + ' .btn-generate');
+    resultCard.innerHTML = '<div class="loading"><div class="loading-bars"><div class="loading-bar"></div><div class="loading-bar"></div><div class="loading-bar"></div><div class="loading-bar"></div><div class="loading-bar"></div></div><p>Processando consulta jurídica...</p></div>';
+    btn.disabled = true;
+    try {
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: buildPrompt(type) })
+      });
+      const data = await response.json();
+      if (data.error) throw new Error(data.error);
+      const text = data.result;
+      const labels = { petition: 'Petição Gerada', contract: 'Contrato Gerado', research: 'Pesquisa Jurisprudencial', deadline: 'Cálculo de Prazos', inventory: 'Documento de Inventário Gerado' };
+      resultCard.innerHTML = '<div class="result-header"><h3>' + labels[type] + '</h3><div class="result-actions"><button class="btn-action" onclick="copyResult(\'' + type + '\')">Copiar</button><button class="btn-action" onclick="downloadResult(\'' + type + '\')">Baixar .txt</button></div></div><div class="divider"></div><div class="result-content" id="content-' + type + '">' + text + '</div>';
+    } catch (err) {
+      resultCard.innerHTML = '<div class="result-placeholder"><div class="placeholder-icon">⚠️</div><p>' + err.message + '</p></div>';
+    } finally { btn.disabled = false; }
+  }
+
+  function copyResult(type) {
+    const c = document.getElementById('content-' + type);
+    if (c) { navigator.clipboard.writeText(c.innerText); alert('✓ Texto copiado!'); }
+  }
+
+  function downloadResult(type) {
+    const c = document.getElementById('content-' + type);
+    if (!c) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([c.innerText], { type: 'text/plain;charset=utf-8' }));
+    a.download = 'lexagent-' + type + '-' + Date.now() + '.txt';
+    a.click();
+  }
+</script>
+</body>
+</html>
